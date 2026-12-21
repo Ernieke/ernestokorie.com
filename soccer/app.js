@@ -420,9 +420,9 @@ function scaleLongTermMc(presetLt, bankroll) {
   for (const [k, h] of Object.entries(presetLt.horizons || {})) {
     scaledHorizons[k] = {
       ...h,
-      p10_end: Math.round(h.p10_end * factor * 100) / 100,
-      p50_end: Math.round(h.p50_end * factor * 100) / 100,
-      p90_end: Math.round(h.p90_end * factor * 100) / 100,
+      p10_bankroll: Math.round(Number(h.p10_bankroll ?? 0) * factor * 100) / 100,
+      p50_bankroll: Math.round(Number(h.p50_bankroll ?? 0) * factor * 100) / 100,
+      p90_bankroll: Math.round(Number(h.p90_bankroll ?? 0) * factor * 100) / 100,
     };
   }
   const scaledFan = (presetLt.fan_curve || []).map((pt) => ({
@@ -1327,6 +1327,10 @@ function bindControls() {
 (async function init() {
   if (!IS_LOCAL_HOST) {
     $("homeSiteLink")?.classList.remove("hidden");
+  }
+  const initBank = Number($("bankrollInput")?.value);
+  if (Number.isFinite(initBank) && initBank >= 5) {
+    state.bankroll = initBank;
   }
   applyTheme(localStorage.getItem(THEME_KEY) || "light");
   loadWorkspaceLayout();
