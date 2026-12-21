@@ -32,6 +32,8 @@ const state = {
   updatedUtc: "",
   sortKey: "close_utc",
   sortAsc: true,
+  runnerSortKey: "close_utc",
+  runnerSortAsc: true,
   activeTab: "sheetBets",
 };
 
@@ -129,7 +131,7 @@ function evaluateStaticSignals(rawPayload) {
   const pickKeys = new Set(picks.map((p) => `${p.ticker}|${p.side}`));
   const runnerUps = evaluated
     .filter((r) => !pickKeys.has(`${r.ticker}|${r.side}`) && (r.signal.startsWith("PLAY") || Number(r.net_edge || 0) >= 0.025))
-    .sort((a, b) => Number(b.net_edge) - Number(a.net_edge));
+    .sort((a, b) => String(a.close_utc || "").localeCompare(String(b.close_utc || "")) || Number(b.net_edge) - Number(a.net_edge));
 
   return {
     updated_utc: rawPayload?.updated_utc || "",
@@ -186,7 +188,9 @@ async function loadData(forceStaticReload = false) {
         }
       }
     }
-    state.runnerUps = alts.sort((a, b) => Number(b.net_edge) - Number(a.net_edge));
+    state.runnerUps = alts.sort(
+      (a, b) => String(a.close_utc || "").localeCompare(String(b.close_utc || "")) || Number(b.net_edge) - Number(a.net_edge)
+    );
   } else {
     const lkey = getLeagueKey();
     if (forceStaticReload || !state.staticRaw) {
@@ -231,28 +235,33 @@ function formatBetAction(uiText) {
   return `${parts[0].trim()} &rarr; <span class="pill ${cls}">${side}</span>`;
 }
 
-function sortedPicks() {
-  const k = state.sortKey;
-  const dir = state.sortAsc ? 1 : -1;
-  return [...state.picks].sort((a, b) => {
+function sortRows(list, k, asc) {
+  const dir = asc ? 1 : -1;
+  return [...list].sort((a, b) => {
     const va = a[k] ?? "";
     const vb = b[k] ?? "";
+    let cmp = 0;
     if (typeof va === "number" || typeof vb === "number") {
-      return (Number(va || -999) - Number(vb || -999)) * dir;
+      cmp = (Number(va || -999) - Number(vb || -999)) * dir;
+    } else {
+      cmp = String(va).localeCompare(String(vb)) * dir;
     }
-    return String(va).localeCompare(String(vb)) * dir;
+    return cmp || Number(b.net_edge || 0) - Number(a.net_edge || 0);
+  });
+}
+
+function updateSortHeaders(tableSel, key, asc) {
+  document.querySelectorAll(`${tableSel} thead th[data-sort]`).forEach((th) => {
+    const active = th.dataset.sort === key;
+    th.classList.toggle("sorted", active);
+    th.dataset.dir = active ? (asc ? "▲" : "▼") : "";
   });
 }
 
 function renderBetsTable() {
-  const rows = sortedPicks();
+  const rows = sortRows(state.picks, state.sortKey, state.sortAsc);
   $("tabBetsCount").textContent = rows.length;
-
-  document.querySelectorAll("#betsTable thead th[data-sort]").forEach((th) => {
-    const active = th.dataset.sort === state.sortKey;
-    th.classList.toggle("sorted", active);
-    th.dataset.dir = active ? (state.sortAsc ? "▲" : "▼") : "";
-  });
+  updateSortHeaders("#betsTable", state.sortKey, state.sortAsc);
 
   if (!rows.length) {
     $("betsTbody").innerHTML = `<tr><td colspan="13" class="empty-cell">No active EPL / La Liga bets currently pass 35¢–85¢ &amp; 4%–11% net edge.</td></tr>`;
@@ -284,8 +293,9 @@ function renderBetsTable() {
 }
 
 function renderRunnerUpsTable() {
-  const rows = state.runnerUps || [];
+  const rows = sortRows(state.runnerUps || [], state.runnerSortKey, state.runnerSortAsc);
   $("tabRunnerCount").textContent = rows.length;
+  updateSortHeaders("#runnerUpsTable", state.runnerSortKey, state.runnerSortAsc);
   if (!rows.length) {
     $("runnerUpsTbody").innerHTML = `<tr><td colspan="12" class="empty-cell">No secondary contracts &ge;2.5% edge right now.</td></tr>`;
     return;
@@ -419,6 +429,19 @@ function bindEvents() {
         state.sortAsc = k === "close_utc" || k === "fixture" || k === "league";
       }
       renderBetsTable();
+    });
+  });
+
+  document.querySelectorAll("#runnerUpsTable thead th[data-sort]").forEach((th) => {
+    th.addEventListener("click", () => {
+      const k = th.dataset.sort;
+      if (state.runnerSortKey === k) {
+        state.runnerSortAsc = !state.runnerSortAsc;
+      } else {
+        state.runnerSortKey = k;
+        state.runnerSortAsc = k === "close_utc" || k === "fixture" || k === "league";
+      }
+      renderRunnerUpsTable();
     });
   });
 

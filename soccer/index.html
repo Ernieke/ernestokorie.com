@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
 </head>
 <body>
   <header class="sheet-toolbar">
@@ -72,21 +72,21 @@
     <!-- SHEET 2: RUNNER-UPS & ALL CANDIDATES -->
     <section id="sheetRunnerUps" class="sheet-panel hidden">
       <div class="table-scroll">
-        <table class="excel-table">
+        <table class="excel-table" id="runnerUpsTable">
           <thead>
             <tr>
               <th class="gutter-col">#</th>
-              <th>Kickoff (ET)</th>
-              <th>League</th>
-              <th>Match</th>
-              <th>Market</th>
-              <th>Contract</th>
-              <th class="num">Ask</th>
-              <th class="num">Model %</th>
-              <th class="num">Book %</th>
-              <th class="num">Net Edge</th>
-              <th>Status / Filter Reason</th>
-              <th>Ticker</th>
+              <th data-sort="close_utc">Kickoff (ET)</th>
+              <th data-sort="league">League</th>
+              <th data-sort="fixture">Match</th>
+              <th data-sort="series">Market</th>
+              <th data-sort="kalshi_ui">Contract</th>
+              <th class="num" data-sort="kalshi_ask">Ask</th>
+              <th class="num" data-sort="p_model">Model %</th>
+              <th class="num" data-sort="espn_book">Book %</th>
+              <th class="num" data-sort="net_edge">Net Edge</th>
+              <th data-sort="signal">Status / Filter Reason</th>
+              <th data-sort="ticker">Ticker</th>
             </tr>
           </thead>
           <tbody id="runnerUpsTbody"></tbody>
@@ -142,6 +142,6 @@
   </footer>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="./app.js?v=7"></script>
+  <script src="./app.js?v=8"></script>
 </body>
 </html>
