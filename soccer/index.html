@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EPL &amp; La Liga Quant &amp; Kalshi Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div>
+        <div class="brand-row">
+          <a id="homeSiteLink" class="btn btn-secondary btn-xs hidden" href="/" style="text-decoration:none;">&larr; ernestokorie.com</a>
+          <h1>EPL &amp; La Liga Quant Desk</h1>
+          <span id="lastUpdatedBadge" class="status-pill">Syncing...</span>
+        </div>
+        <p class="brand-desc">Finds mispriced Kalshi contracts across EPL &amp; La Liga (Totals, BTTS &amp; Spreads) — capped at 1 bet per match.</p>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <label class="cash-field" for="bankrollInput" title="Enter your available Kalshi cash balance">
+        <span class="cash-label">Kalshi Cash</span>
+        <span class="cash-wrap">
+          <span class="cash-prefix">$</span>
+          <input id="bankrollInput" type="number" step="1" min="5" value="50.00" />
+        </span>
+      </label>
+
+      <button id="popAllTradesBtn" class="btn btn-secondary" type="button" title="Open a separate draggable window for each active pick">
+        Tile Trade Windows
+      </button>
+      <button id="resetLayoutBtn" class="btn btn-ghost" type="button" title="Restore default window order and widths">
+        Reset Layout
+      </button>
+      <button id="themeToggleBtn" class="btn btn-ghost" type="button" title="Switch between OpenAI Editorial Light and Terminal Dark">
+        Dark Mode
+      </button>
+      <button id="refreshBtn" class="btn btn-primary" type="button">
+        Refresh Live Odds
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace-bar">
+    <div class="ws-hint">
+      <strong>Workspace:</strong> Drag any panel handle (<span class="mono">::</span>) to reorder, resize width (<span class="mono">1x / 2x</span>), or pop trades into separate floating windows.
+    </div>
+    <div class="ws-dock-chips" id="dockChips"></div>
+  </div>
+
+  <main id="workspaceGrid" class="workspace-grid">
+    <!-- WINDOW 1: STRATEGY & RISK GUIDE -->
+    <section class="desk-window span-2" data-window-id="strategy" draggable="false">
+      <header class="win-header" data-drag-handle="true">
+        <div class="win-title-group">
+          <span class="drag-grip" title="Drag to reorder window">::</span>
+          <div>
+            <h2>1. Choose Your Growth Mode</h2>
+            <p class="win-sub">Pick how aggressive each bet is. Changing this updates your bet sizes, eligible ticket prices, and Monte Carlo forecast below.</p>
+          </div>
+        </div>
+        <div class="win-controls">
+          <button class="win-btn" data-action="span" title="Toggle Half / Full Width">Full Width</button>
+          <button class="win-btn" data-action="collapse" title="Collapse window">&ndash;</button>
+        </div>
+      </header>
+      <div class="win-body">
+        <div id="presetCardsGrid" class="preset-cards"></div>
+
+        <div class="league-filter-bar">
+          <span class="lf-label">Leagues Included:</span>
+          <div id="leaguePills" class="league-pills"></div>
+          <button id="eplOnlyLeaguesBtn" class="btn btn-secondary btn-xs" type="button" title="Filter strictly to English Premier League">EPL Only</button>
+          <button id="verifiedOnlyLeaguesBtn" class="btn btn-secondary btn-xs" type="button" title="Select both positive-ROI leagues (EPL + La Liga)">EPL + La Liga (+ROI)</button>
+        </div>
+
+        <div class="strategy-toolbar">
+          <label class="switch-row">
+            <input id="sharpOnlyToggle" type="checkbox" />
+            <span>
+              <strong>DraftKings Confirmation Only (<code>SHARP_OK</code>)</strong>
+              <small>Only show plays where DraftKings live odds back up our model (fewer trades, higher consensus).</small>
+            </span>
+          </label>
+          <button id="tuneToggleBtn" class="btn btn-ghost btn-sm" type="button">Custom Parameters</button>
+        </div>
+
+        <div id="tuneDrawer" class="tune-drawer hidden">
+          <div class="tune-field">
+            <label for="kellyInput">Kelly Fraction</label>
+            <input id="kellyInput" type="number" step="0.05" min="0.1" max="1.0" value="0.50" />
+            <small>0.50 = Half-Kelly</small>
+          </div>
+          <div class="tune-field">
+            <label for="maxPctInput">Max Risk / Match (%)</label>
+            <input id="maxPctInput" type="number" step="0.5" min="1" max="20" value="8.0" />
+            <small>Caps single-game exposure</small>
+          </div>
+          <div class="tune-field">
+            <label for="minAskInput">Min Ticket Price (c)</label>
+            <input id="minAskInput" type="number" step="1" min="10" max="80" value="48" />
+            <small>Higher price = higher win rate</small>
+          </div>
+          <div class="tune-field">
+            <label for="minEdgeInput">Min Net Edge (%)</label>
+            <input id="minEdgeInput" type="number" step="0.5" min="1" max="15" value="4.0" />
+            <small>Minimum edge after fees</small>
+          </div>
+          <div class="tune-field">
+            <label for="maxEdgeInput">Max Edge Cap (%)</label>
+            <input id="maxEdgeInput" type="number" step="0.5" min="5" max="25" value="11.0" />
+            <small>Skips suspicious data spikes</small>
+          </div>
+          <div class="tune-actions">
+            <button id="applyCustomBtn" class="btn btn-primary btn-sm" type="button">Apply Custom</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WINDOW 2: ACTIVE TRADE EXECUTION DESK -->
+    <section class="desk-window span-2" data-window-id="trades" draggable="false">
+      <header class="win-header" data-drag-handle="true">
+        <div class="win-title-group">
+          <span class="drag-grip" title="Drag to reorder window">::</span>
+          <div>
+            <h2>2. Active Kalshi Trade Tickets (<span id="picksCountBadge">0</span>)</h2>
+            <p class="win-sub">Strictly max 1 uncorrelated bet per match. Follow the exact click guide, or click <strong>Pop Out</strong> to float any trade as its own window.</p>
+          </div>
+        </div>
+        <div class="win-controls">
+          <span class="win-kpi-inline">Risk Today: <strong id="kpiRisk">$0.00</strong> &middot; Avg Edge: <strong id="kpiAvgEdge">&mdash;</strong></span>
+          <button class="win-btn" data-action="span" title="Toggle Half / Full Width">Full Width</button>
+          <button class="win-btn" data-action="collapse" title="Collapse window">&ndash;</button>
+        </div>
+      </header>
+      <div class="win-body">
+        <div id="picksGrid" class="picks-grid"></div>
+      </div>
+    </section>
+
+    <!-- WINDOW 3: MONTE CARLO SIMULATION & PLAIN-ENGLISH MODEL PROOF -->
+    <section class="desk-window span-2" data-window-id="montecarlo" draggable="false">
+      <header class="win-header" data-drag-handle="true">
+        <div class="win-title-group">
+          <span class="drag-grip" title="Drag to reorder window">::</span>
+          <div>
+            <h2>3. Monte Carlo Return Simulator &amp; Model Proof</h2>
+            <p class="win-sub">2,000 simulated futures showing what happens if you bet all active picks now, or repeat this strategy over 1 Week, 1 Month, and 1 Full Season.</p>
+          </div>
+        </div>
+        <div class="win-controls">
+          <button class="win-btn" data-action="span" title="Toggle Half / Full Width">Full Width</button>
+          <button class="win-btn" data-action="collapse" title="Collapse window">&ndash;</button>
+        </div>
+      </header>
+      <div class="win-body">
+        <!-- A. CURRENT SLATE IF ALL PICKED BETS ARE PLACED NOW -->
+        <div class="mc-split">
+          <div class="subpanel">
+            <div class="subpanel-head">
+              <h3>If You Bet All <span id="slateCountText">0</span> Picked Trades Right Now</h3>
+              <span id="slateRiskTag" class="tag-neutral">3,000 simulated slates</span>
+            </div>
+            <div class="slate-kpis" id="slateKpiRow"></div>
+            <div class="hist-wrap">
+              <div class="hist-title">Simulated Bankroll After Today's Slate Settles</div>
+              <div id="slateHistBars" class="hist-bars"></div>
+            </div>
+          </div>
+
+          <!-- B. 38-GAMEWEEK FAN CHART -->
+          <div class="subpanel">
+            <div class="subpanel-head">
+              <h3>1-Year Compounding Cone (2,000 Bootstrap Paths)</h3>
+              <span id="mcSampleTag" class="tag-neutral">Loading...</span>
+            </div>
+            <p class="chart-caption">Solid line = Median (50th pct) bankroll. Shaded band = Conservative (25th) to Upside (75th) &amp; outer 10th–90th percentile outcomes.</p>
+            <canvas id="mcFanCanvas" width="760" height="225"></canvas>
+          </div>
+        </div>
+
+        <!-- C. TIME HORIZON CARDS: PER GAMEWEEK / 1 WEEK / 1 MONTH / 1 YEAR -->
+        <div class="horizon-section">
+          <div class="horizon-head">
+            <h3>Projected % Return &amp; Account Size by Time Horizon</h3>
+            <span class="muted-sm">Compounded dynamically with your selected Kelly &amp; cap rules on verified historical EPL edge (~38 gameweeks/season).</span>
+          </div>
+          <div id="horizonCardsGrid" class="horizon-grid"></div>
+        </div>
+
+        <!-- D. PLAIN-ENGLISH METRIC DECODER + BRIER TABLE -->
+        <div class="decoder-split">
+          <div class="subpanel">
+            <h3>What Every Metric Means (Plain English)</h3>
+            <div class="glossary-list" id="glossaryList">
+              <div class="gloss-item">
+                <div class="gloss-term">Model Brier Score <span id="glossBrierVal" class="mono text-accent">&mdash;</span></div>
+                <p>Measures how accurate our win probabilities are (<strong>0.00 = perfect</strong>, 0.25 = coin flip). Across 2,720 past Kalshi prices, our model scored lower (sharper) than Kalshi's crowd price.</p>
+              </div>
+              <div class="gloss-item">
+                <div class="gloss-term">ROI (Return on Investment) <span id="glossRoiVal" class="mono text-accent">&mdash;</span></div>
+                <p>Net profit divided by total dollars risked. A <strong>+30% ROI</strong> means betting $100 across settled tickets returned $130 total ($30 profit).</p>
+              </div>
+              <div class="gloss-item">
+                <div class="gloss-term">Net Edge After Fees (4%–11%)</div>
+                <p>Our win probability minus Kalshi's ticket price and ~2&cent; fee. We automatically skip edges over 11% because huge gaps usually reflect breaking news the stats haven't absorbed yet.</p>
+              </div>
+              <div class="gloss-item">
+                <div class="gloss-term">Fractional Kelly + 1 Bet / Match</div>
+                <p>Bet sizes scale up when your account grows and shrink automatically during dips so one cold weekend cannot wipe you out.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="subpanel">
+            <h3>Out-of-Sample Proof (EPL &amp; La Liga)</h3>
+            <p class="muted-sm mb-8">Settled Kalshi quotes across <code>EPL</code> + <code>La Liga</code> using our calibrated 3-Model PhD Ensemble (Bundesliga, Serie A &amp; Ligue 1 removed due to negative ROI).</p>
+            <div class="table-wrap">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th>League</th>
+                    <th>Quotes</th>
+                    <th>Model Brier</th>
+                    <th>Kalshi Brier</th>
+                    <th>Bets</th>
+                    <th>Win %</th>
+                    <th>Flat ROI</th>
+                  </tr>
+                </thead>
+                <tbody id="backtestLeaguesTbody"></tbody>
+              </table>
+            </div>
+            <h3 class="mt-12-sub">Selected Leagues by Totals Line</h3>
+            <div class="table-wrap">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th>Market</th>
+                    <th>Quotes</th>
+                    <th>Model Brier</th>
+                    <th>Kalshi Brier</th>
+                    <th>Bets</th>
+                    <th>Win %</th>
+                    <th>ROI %</th>
+                  </tr>
+                </thead>
+                <tbody id="backtestLinesTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WINDOW 4: PLACED BETS JOURNAL -->
+    <section class="desk-window span-2" data-window-id="journal" draggable="false">
+      <header class="win-header" data-drag-handle="true">
+        <div class="win-title-group">
+          <span class="drag-grip" title="Drag to reorder window">::</span>
+          <div>
+            <h2>4. Placed Bets &amp; Auto-Settlement (<span id="journalCountBadge">0</span>)</h2>
+            <p class="win-sub" id="journalSummaryLine">Click "Log Trade" on any ticket above to track real stakes and auto-settle results directly from Kalshi.</p>
+          </div>
+        </div>
+        <div class="win-controls">
+          <span class="win-kpi-inline">Realized P&amp;L: <strong id="kpiJournalPnl">$0.00</strong></span>
+          <button id="autoSettleBtn" class="btn btn-secondary btn-sm" type="button">Auto-Settle via Kalshi</button>
+          <button class="win-btn" data-action="span" title="Toggle Half / Full Width">Full Width</button>
+          <button class="win-btn" data-action="collapse" title="Collapse window">&ndash;</button>
+        </div>
+      </header>
+      <div class="win-body">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Logged</th>
+                <th>Kickoff</th>
+                <th>Match</th>
+                <th>Action Clicked</th>
+                <th>Qty @ Ask</th>
+                <th>Stake</th>
+                <th>Status</th>
+                <th>P&amp;L</th>
+                <th>Controls</th>
+              </tr>
+            </thead>
+            <tbody id="journalTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FLOATING SEPARATE TRADE WINDOWS LAYER (Gödel / Fidelity Trader Pro style) -->
+  <div id="floatingLayer" class="floating-layer" aria-live="polite"></div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="./app.js?v=5"></script>
+</body>
+</html>
