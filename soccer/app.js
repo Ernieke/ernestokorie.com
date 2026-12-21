@@ -325,11 +325,12 @@ function renderBacktestTables() {
 
   $("btLineTbody").innerHTML = (bt.by_line || []).map((r) => `
     <tr>
-      <td class="cell-strong">${r.line}</td>
+      <td class="cell-strong">O/U ${r.line}</td>
+      <td class="num">${Number(r.quotes || 0).toLocaleString()}</td>
+      <td class="num ${r.brier <= r.mkt_brier ? "cell-pos" : ""}">${Number(r.brier || 0).toFixed(4)}</td>
+      <td class="num cell-muted">${Number(r.mkt_brier || 0).toFixed(4)}</td>
       <td class="num">${r.bets}</td>
       <td class="num">${r.wr_pct}%</td>
-      <td class="num">${Math.round(r.avg_ask * 100)}¢</td>
-      <td class="num">+${(r.avg_edge * 100).toFixed(1)}%</td>
       <td class="num ${r.roi_pct >= 0 ? "cell-pos" : "cell-neg"}">${r.roi_pct >= 0 ? "+" : ""}${r.roi_pct}%</td>
     </tr>
   `).join("");

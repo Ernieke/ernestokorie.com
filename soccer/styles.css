@@ -309,7 +309,7 @@ body {
   background: var(--chrome);
   border-bottom: 1px solid var(--grid);
 }
-@media (max-width: 900px) {
+@media (max-width: 1200px) {
   .bt-split { grid-template-columns: 1fr; }
 }
 
