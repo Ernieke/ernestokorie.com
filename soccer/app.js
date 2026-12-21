@@ -194,7 +194,17 @@ async function loadData(forceStaticReload = false) {
   } else {
     const lkey = getLeagueKey();
     if (forceStaticReload || !state.staticRaw) {
-      state.staticRaw = await fetchJsonQuiet(`./data/raw_signals.json?t=${Date.now()}`);
+      const ts = Date.now();
+      const rawUrl = `https://raw.githubusercontent.com/Ernieke/ernestokorie.com/main/soccer/data/raw_signals.json?t=${ts}`;
+      const [localRes, ghRes] = await Promise.allSettled([
+        fetchJsonQuiet(`./data/raw_signals.json?t=${ts}`),
+        fetchJsonQuiet(rawUrl),
+      ]);
+      const cand = [localRes, ghRes]
+        .filter((x) => x.status === "fulfilled" && x.value?.updated_utc)
+        .map((x) => x.value)
+        .sort((a, b) => String(b.updated_utc).localeCompare(String(a.updated_utc)));
+      state.staticRaw = cand[0] || (localRes.status === "fulfilled" ? localRes.value : ghRes.value);
     }
     if (!state.staticBacktests[lkey]) {
       state.staticBacktests[lkey] = await fetchJsonQuiet(`./data/backtest_${lkey}.json`);
