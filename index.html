@@ -1,71 +1,124 @@
-<!doctype html>
-
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ernest Okorie</title>
-  <meta name="description" content="Ernest Okorie">
-  <meta name="author" content="ecojr">
-
-  <link rel="icon" href="/favicon.png">
-
-  <meta property="og:title" content="Ernest Okorie">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://ernestokorie.com/">
-  <meta property="og:description" content="Ernest Okorie">
-  <meta property="og:image" content="image.png">
-
-  <script src="https://cdn.tailwindcss.com"></script>
-
-  <style>
-    html {
-      scroll-behavior: smooth;
-    }
-  </style>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+  <meta name="description" content="Ernest Okorie — Personal Site &amp; Quant Projects" />
+  <link rel="icon" href="/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/soccer/styles.css?v=8" />
 </head>
-
-<body style="font-family: Playfair Display;" class="bg-neutral-100 selection:bg-black selection:text-neutral-100 text-black">
-  <div class="m-auto max-w-4xl px-6">
-    <nav style="font-family: Inter, sans-serif;" class="flex items-center justify-between py-6 border-b border-neutral-300/80 text-sm">
-      <a href="/" class="font-semibold tracking-tight text-black hover:opacity-75">EO</a>
-      <div class="flex items-center gap-6">
-        <a href="/" class="font-medium text-black border-b border-black pb-0.5">Home</a>
-        <a href="/soccer/" class="inline-flex items-center gap-2 font-medium text-neutral-600 hover:text-black transition">
-          <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
-          Soccer Quant
-        </a>
-      </div>
-    </nav>
-
-    <div class="min-h-[75vh] flex flex-col items-center justify-center text-center py-16">
-      <h1 class="text-4xl md:text-6xl font-bold tracking-tight">Ernest Okorie</h1>
-      <p style="font-family: Inter, sans-serif;" class="mt-5 text-neutral-500 text-sm md:text-base max-w-md">
-        Personal site &amp; live quantitative research projects.
-      </p>
-      <div style="font-family: Inter, sans-serif;" class="mt-8 flex flex-wrap justify-center gap-3">
-        <a href="/soccer/" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-black text-neutral-100 text-sm font-medium hover:bg-neutral-800 transition">
-          Open Soccer Quant Desk &rarr;
-        </a>
-      </div>
+<body>
+  <header class="sheet-toolbar">
+    <div class="toolbar-left">
+      <span class="sheet-title">ERNEST_OKORIE.xlsx</span>
+      <span class="tb-meta">ernestokorie.com</span>
     </div>
 
-    <div class="py-2">
-      <div class="m-auto border-t border-neutral-300"></div>
+    <div class="toolbar-right">
+      <a class="tb-btn tb-primary" href="/soccer/">Open Soccer Bets &rarr;</a>
+      <button id="themeToggleBtn" class="tb-btn" type="button" title="Toggle Light / Dark">Theme</button>
     </div>
+  </header>
 
-    <div class="text-neutral-400 font-sans flex flex-wrap">
-      <div class="w-full flex flex-wrap content-center justify-center">
-        <div class="w-full text-center md:text-md flex flex-wrap">
-          <p class="my-12 m-auto">&copy; 2026 Ernest Okorie. All rights reserved.</p>
-        </div>
-      </div>
-    </div>
+  <div class="formula-bar">
+    <span class="fx-label">fx</span>
+    <span class="fx-value mono">=HYPERLINK("/soccer/", "Ernest Okorie — Quantitative Research &amp; Live Market Sheets")</span>
+    <span id="liveStatusStrip" class="fx-stats mono">Status: Online</span>
   </div>
+
+  <main class="sheet-wrap">
+    <div class="table-scroll">
+      <table class="excel-table">
+        <thead>
+          <tr>
+            <th class="gutter-col">#</th>
+            <th>Type</th>
+            <th>Name</th>
+            <th>Details</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="gutter-col">1</td>
+            <td class="mono cell-muted">OWNER</td>
+            <td class="cell-strong">Ernest Okorie</td>
+            <td>Personal index &amp; quantitative tools</td>
+            <td><span class="pill pill-gray">2026</span></td>
+            <td class="mono cell-muted">ernestokorie.com</td>
+          </tr>
+          <tr>
+            <td class="gutter-col">2</td>
+            <td class="mono cell-muted">SHEET</td>
+            <td class="cell-strong">Soccer Quant &mdash; Bets Sheet</td>
+            <td>EPL &amp; La Liga Kalshi mispricing scanner (35&cent;&ndash;85&cent; Ask, 4%&ndash;11% Net Edge, 1 bet/match)</td>
+            <td><span class="pill pill-green">LIVE</span></td>
+            <td><a class="tb-btn tb-primary" href="/soccer/">Open /soccer/ &rarr;</a></td>
+          </tr>
+          <tr>
+            <td class="gutter-col">3</td>
+            <td class="mono cell-muted">FEED</td>
+            <td class="cell-strong">30-Minute Cloud Auto-Sync</td>
+            <td id="liveFeedDetails">Kalshi, ESPN, FPL &amp; football-data snapshot pipeline</td>
+            <td id="liveFeedBadge"><span class="pill pill-amber">Checking...</span></td>
+            <td><a class="tb-btn" href="/soccer/">View Sheet</a></td>
+          </tr>
+          <tr>
+            <td class="gutter-col">4</td>
+            <td class="mono cell-muted">ARCHIVE</td>
+            <td class="cell-strong">WIP</td>
+            <td>Work in progress scratch page</td>
+            <td><span class="pill pill-gray">Draft</span></td>
+            <td><a class="tb-btn" href="/wip.html">Open /wip.html</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer class="sheet-tabs-bar">
+    <a class="sheet-tab active" href="/" style="text-decoration:none;">Overview</a>
+    <a class="sheet-tab" href="/soccer/" style="text-decoration:none;">Soccer Quant <span id="tabPicksCount" class="tab-cnt">&rarr;</span></a>
+    <a class="sheet-tab" href="/wip.html" style="text-decoration:none;">WIP</a>
+  </footer>
+
+  <script>
+    const THEME_KEY = "kalshi_desk_theme_v1";
+    const applyTheme = (t) => {
+      document.documentElement.setAttribute("data-theme", t);
+      localStorage.setItem(THEME_KEY, t);
+    };
+    applyTheme(localStorage.getItem(THEME_KEY) || "light");
+    document.getElementById("themeToggleBtn").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") || "light";
+      applyTheme(cur === "light" ? "dark" : "light");
+    });
+    (async () => {
+      try {
+        const res = await fetch("/soccer/data/raw_signals.json?t=" + Date.now());
+        if (!res.ok) return;
+        const d = await res.json();
+        const sigs = (d.signals || []).filter((r) => {
+          const ask = Number(r.kalshi_ask || 0);
+          const edge = Number(r.net_edge || 0);
+          const maxA = String(r.series || "").endsWith("SPREAD") ? 0.80 : 0.85;
+          return r.tier === "TIER1_LIVE" && edge >= 0.04 && edge <= 0.11 && ask >= 0.35 && ask <= maxA;
+        });
+        const matches = new Set(sigs.map((r) => `${r.league}|${r.fixture}|${r.close_utc}`));
+        document.getElementById("tabPicksCount").textContent = matches.size;
+        document.getElementById("liveFeedBadge").innerHTML = `<span class="pill pill-green">${matches.size} Picks Live</span>`;
+        if (d.updated_utc) {
+          const ts = d.updated_utc.slice(0, 16).replace("T", " ") + " UTC";
+          document.getElementById("liveStatusStrip").textContent = `Synced ${ts} · Active Picks: ${matches.size}`;
+          document.getElementById("liveFeedDetails").textContent = `Last cloud sync: ${ts} (${(d.signals || []).length} contracts scanned)`;
+        }
+      } catch {}
+    })();
+  </script>
 </body>
 </html>
