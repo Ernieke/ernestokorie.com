@@ -19,10 +19,12 @@ function resolveApiBase() {
 
 const API_BASE = resolveApiBase();
 const IS_LOCAL_HOST = /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname || "");
+const LIVE_QUOTES_URL = "https://kalshi-soccer-cron.cold-surf-5387.workers.dev/quotes";
 
 const state = {
   staticMode: false,
   staticRaw: null,
+  liveQuotes: null,
   staticBacktests: {},
   selectedLeagues: ["EPL", "La Liga"],
   sharpOnly: false,
@@ -30,6 +32,7 @@ const state = {
   runnerUps: [],
   backtest: null,
   updatedUtc: "",
+  quotesUtc: "",
   sortKey: "close_utc",
   sortAsc: true,
   runnerSortKey: "close_utc",
@@ -83,12 +86,56 @@ function marketShort(series) {
   return s;
 }
 
-function evaluateStaticSignals(rawPayload) {
-  const rows = (rawPayload?.signals || []).filter((r) => state.selectedLeagues.includes(r.league));
-  const evaluated = rows.map((r) => {
-    const ask = Number(r.kalshi_ask || 0);
-    const edge = Number(r.net_edge || 0);
-    const sharpOk = String(r.sharp_ok || "n/a");
+function kalshiTakerFee(price) {
+  if (price <= 0 || price >= 1) return 0;
+  return Math.ceil(0.07 * price * (1 - price) * 100) / 100;
+}
+
+function isNoSide(sideLabel) {
+  const s = String(sideLabel || "").toUpperCase();
+  return s.startsWith("UNDER_") || s === "BTTS_NO" || s.startsWith("NO:");
+}
+
+function evaluateStaticSignals(rawPayload, liveQuotesPayload = null) {
+  const nowMs = Date.now();
+  const qMap = liveQuotesPayload?.quotes || null;
+  const rows = (rawPayload?.signals || []).filter((r) => {
+    if (!state.selectedLeagues.includes(r.league)) return false;
+    const koMs = Date.parse(String(r.close_utc || "").replace(" ", "T") + "Z");
+    if (Number.isFinite(koMs) && koMs - nowMs < -300000) return false;
+    return true;
+  });
+
+  const evaluated = [];
+  for (const r of rows) {
+    let ask = Number(r.kalshi_ask || 0);
+    let fee = Number(r.fee ?? kalshiTakerFee(ask));
+    let edge = Number(r.net_edge || 0);
+    let sharpOk = String(r.sharp_ok || "n/a");
+    let uiText = String(r.kalshi_ui || "");
+
+    if (qMap) {
+      const lq = qMap[r.ticker];
+      if (!lq) continue; // Market closed or settled on Kalshi
+      const liveAsk = isNoSide(r.side) ? lq.no_ask : lq.yes_ask;
+      if (liveAsk != null && liveAsk >= 0.03 && liveAsk <= 0.97) {
+        ask = Number(liveAsk);
+        fee = kalshiTakerFee(ask);
+        edge = Math.round((Number(r.p_model || 0) - ask - fee) * 10000) / 10000;
+        const book = r.espn_book;
+        if (book == null || Number.isNaN(Number(book))) {
+          sharpOk = "n/a";
+        } else if (Number(book) >= ask) {
+          sharpOk = "YES";
+        } else if (Number(book) >= ask - 0.01) {
+          sharpOk = "NEAR";
+        } else {
+          sharpOk = "NO";
+        }
+        uiText = uiText.replace(/\(\d+c\)$/, `(${Math.round(ask * 100)}c)`);
+      }
+    }
+
     const maxA = String(r.series || "").endsWith("SPREAD") ? 0.80 : 0.85;
     const inBand = ask >= BEST_ROI_PARAMS.minAsk && ask <= maxA;
     let sig = "PASS";
@@ -103,8 +150,8 @@ function evaluateStaticSignals(rawPayload) {
         sig = "CAP_PASS";
       }
     }
-    return { ...r, signal: sig };
-  });
+    evaluated.push({ ...r, kalshi_ask: ask, fee, net_edge: edge, sharp_ok: sharpOk, kalshi_ui: uiText, signal: sig });
+  }
 
   const allowed = state.sharpOnly
     ? new Set(["PLAY (SHARP_OK)"])
@@ -135,6 +182,7 @@ function evaluateStaticSignals(rawPayload) {
 
   return {
     updated_utc: rawPayload?.updated_utc || "",
+    quotes_utc: liveQuotesPayload?.quotes_utc || "",
     picks,
     runnerUps,
   };
@@ -193,26 +241,35 @@ async function loadData(forceStaticReload = false) {
     );
   } else {
     const lkey = getLeagueKey();
+    const ts = Date.now();
     if (forceStaticReload || !state.staticRaw) {
-      const ts = Date.now();
       const rawUrl = `https://raw.githubusercontent.com/Ernieke/ernestokorie.com/main/soccer/data/raw_signals.json?t=${ts}`;
-      const [localRes, ghRes] = await Promise.allSettled([
+      const [localRes, ghRes, qRes] = await Promise.allSettled([
         fetchJsonQuiet(`./data/raw_signals.json?t=${ts}`),
         fetchJsonQuiet(rawUrl),
+        fetchJsonQuiet(`${LIVE_QUOTES_URL}?t=${ts}`),
       ]);
       const cand = [localRes, ghRes]
         .filter((x) => x.status === "fulfilled" && x.value?.updated_utc)
         .map((x) => x.value)
         .sort((a, b) => String(b.updated_utc).localeCompare(String(a.updated_utc)));
       state.staticRaw = cand[0] || (localRes.status === "fulfilled" ? localRes.value : ghRes.value);
+      if (qRes.status === "fulfilled" && qRes.value?.quotes) {
+        state.liveQuotes = qRes.value;
+      }
+    } else if (!state.liveQuotes) {
+      try {
+        state.liveQuotes = await fetchJsonQuiet(`${LIVE_QUOTES_URL}?t=${ts}`);
+      } catch {}
     }
     if (!state.staticBacktests[lkey]) {
       state.staticBacktests[lkey] = await fetchJsonQuiet(`./data/backtest_${lkey}.json`);
     }
-    const ev = evaluateStaticSignals(state.staticRaw);
+    const ev = evaluateStaticSignals(state.staticRaw, state.liveQuotes);
     state.picks = ev.picks;
     state.runnerUps = ev.runnerUps;
     state.updatedUtc = ev.updated_utc;
+    state.quotesUtc = ev.quotes_utc || "";
     state.backtest = state.staticBacktests[lkey];
   }
 
@@ -357,9 +414,9 @@ function renderBacktestTables() {
 }
 
 function renderHeaderSummary() {
-  $("lastUpdatedBadge").textContent = state.updatedUtc
-    ? `Synced ${state.updatedUtc.slice(0, 16).replace("T", " ")} UTC`
-    : "Live";
+  const mStr = state.updatedUtc ? `Model ${state.updatedUtc.slice(0, 16).replace("T", " ")} UTC` : "Live";
+  const qStr = state.quotesUtc ? ` · Kalshi ${state.quotesUtc.slice(11, 16)} UTC` : "";
+  $("lastUpdatedBadge").textContent = `${mStr}${qStr}`;
 
   const avgEdge = state.picks.length
     ? state.picks.reduce((s, p) => s + Number(p.net_edge || 0), 0) / state.picks.length

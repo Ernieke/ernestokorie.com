@@ -103,11 +103,13 @@
         const res = await fetch("/soccer/data/raw_signals.json?t=" + Date.now());
         if (!res.ok) return;
         const d = await res.json();
+        const nowMs = Date.now();
         const sigs = (d.signals || []).filter((r) => {
           const ask = Number(r.kalshi_ask || 0);
           const edge = Number(r.net_edge || 0);
+          const koMs = Date.parse(String(r.close_utc || "").replace(" ", "T") + "Z");
           const maxA = String(r.series || "").endsWith("SPREAD") ? 0.80 : 0.85;
-          return r.tier === "TIER1_LIVE" && edge >= 0.04 && edge <= 0.11 && ask >= 0.35 && ask <= maxA;
+          return r.tier === "TIER1_LIVE" && (!Number.isFinite(koMs) || koMs - nowMs >= -300000) && edge >= 0.04 && edge <= 0.11 && ask >= 0.35 && ask <= maxA;
         });
         const matches = new Set(sigs.map((r) => `${r.league}|${r.fixture}|${r.close_utc}`));
         document.getElementById("tabPicksCount").textContent = matches.size;
